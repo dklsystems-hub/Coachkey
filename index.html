@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoachKey — Plan practice. Draw plays. Track the game.</title>
+  <meta name="description" content="CoachKey is the all-in-one app for basketball coaches: build training sessions, design animated plays, track attendance and stats — all offline on your iPhone." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@300;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+/* ============================================================
+   CoachKey — site (DKL Systems)
+   Esthétique : tableau tactique du coach sur fond sombre.
+   Palette ancrée dans l'app : encre near-black, craie, orange signature,
+   bleu défenseur. Lignes = marquages de terrain (hairlines).
+   ============================================================ */
+
+:root {
+  --ink:        #0A0A0B;
+  --ink-2:      #0E0E10;
+  --panel:      #141416;
+  --panel-2:    #1A1A1D;
+  --line:       #26262B;
+  --line-2:     #34343B;
+  --chalk:      #F5F5F6;
+  --chalk-dim:  #9C9CA4;
+  --chalk-faint:#62626A;
+  --orange:     #FF6B1A;
+  --orange-2:   #FF8A47;
+  --orange-soft:rgba(255,107,26,0.12);
+  --blue:       #3B73C9;
+  --maxw:       1140px;
+  --radius:     18px;
+  --radius-sm:  12px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--chalk-dim);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+a { color: inherit; text-decoration: none; }
+
+img { max-width: 100%; display: block; }
+
+::selection { background: var(--orange); color: #1a0a00; }
+
+:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.wrap { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+
+/* ---- Typo helpers ---- */
+.display {
+  font-family: "Oswald", "Inter", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: var(--chalk);
+  line-height: 0.98;
+}
+.eyebrow {
+  font-family: "Inter", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--orange);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.eyebrow::before {
+  content: "";
+  width: 18px; height: 1px;
+  background: var(--orange);
+  display: inline-block;
+}
+
+/* ============================================================
+   NAV
+   ============================================================ */
+.nav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(10,10,11,0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.nav__inner {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 66px;
+}
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand__mark {
+  width: 34px; height: 34px;
+  background: #000;
+  border-radius: 9px;
+  display: grid; place-items: center;
+  border: 1px solid var(--line-2);
+}
+.brand__name {
+  font-family: "Oswald", sans-serif;
+  font-weight: 600;
+  font-size: 1.12rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--chalk);
+}
+.nav__links { display: flex; align-items: center; gap: 28px; }
+.nav__links a {
+  font-size: 0.9rem; font-weight: 500; color: var(--chalk-dim);
+  transition: color 0.18s ease;
+}
+.nav__links a:hover { color: var(--chalk); }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 0.8rem; font-weight: 600; color: var(--chalk);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  padding: 8px 14px; border-radius: 999px;
+  white-space: nowrap;
+}
+.badge svg { width: 13px; height: 13px; fill: var(--chalk); }
+.badge--accent { border-color: rgba(255,107,26,0.5); box-shadow: 0 0 0 3px var(--orange-soft); }
+
+.nav__cta { display: flex; align-items: center; gap: 18px; }
+
+/* hide text links on small screens */
+@media (max-width: 720px) {
+  .nav__links { display: none; }
+}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero { position: relative; padding: 84px 0 72px; overflow: hidden; }
+.hero__grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 56px; align-items: center;
+}
+.hero__h1 {
+  font-family: "Oswald", sans-serif;
+  font-weight: 700;
+  font-size: clamp(2.9rem, 7.2vw, 5.1rem);
+  line-height: 0.94;
+  text-transform: uppercase;
+  color: var(--chalk);
+  margin: 22px 0 0;
+}
+.hero__h1 .accent { color: var(--orange); }
+.hero__sub {
+  font-size: 1.08rem;
+  line-height: 1.65;
+  color: var(--chalk-dim);
+  margin: 22px 0 0;
+  max-width: 30em;
+}
+.hero__actions { margin-top: 32px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.hero__note { font-size: 0.85rem; color: var(--chalk-faint); }
+
+/* Store badge (big) */
+.store {
+  display: inline-flex; align-items: center; gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  padding: 12px 20px; border-radius: 14px;
+}
+.store svg { width: 26px; height: 26px; fill: var(--chalk); }
+.store__txt { display: flex; flex-direction: column; line-height: 1.1; }
+.store__txt small { font-size: 0.66rem; color: var(--chalk-faint); letter-spacing: 0.04em; }
+.store__txt span { font-family: "Oswald", sans-serif; font-size: 1.05rem; font-weight: 500; color: var(--chalk); text-transform: uppercase; letter-spacing: 0.02em; }
+
+/* ---- Court animation (signature) ---- */
+.court-card {
+  position: relative;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255,107,26,0.10), transparent 60%),
+    var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: 0 30px 60px -30px rgba(0,0,0,0.8);
+}
+.court-card__tag {
+  position: absolute; top: 18px; left: 18px;
+  font-size: 0.66rem; font-weight: 600; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--chalk-faint);
+  display: flex; align-items: center; gap: 7px;
+}
+.court-card__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 8px var(--orange); }
+.court-svg { width: 100%; height: auto; display: block; }
+
+.court-line { fill: none; stroke: var(--line-2); stroke-width: 1.6; }
+.court-line--soft { stroke: #3a3a42; }
+.token { }
+.token circle { stroke-width: 2; }
+.token--atk circle { fill: #3a1c08; stroke: var(--orange); }
+.token--def circle { fill: #122236; stroke: var(--blue); }
+.token text { font-family: "Oswald", sans-serif; font-weight: 600; font-size: 15px; fill: var(--chalk); text-anchor: middle; dominant-baseline: central; }
+
+.play-arrow {
+  fill: none; stroke: var(--orange); stroke-width: 2.4;
+  stroke-linecap: round; stroke-dasharray: 6 7;
+}
+.runner circle { fill: var(--orange); stroke: #ffb27a; stroke-width: 2; }
+.runner text { fill: #1a0a00; }
+
+/* animation */
+@keyframes drawArrow { 0%,8% { stroke-dashoffset: 200; } 42%,100% { stroke-dashoffset: 0; } }
+@keyframes runPath {
+  0%, 10% { transform: translate(0px, 0px); }
+  46%, 84% { transform: translate(74px, -128px); }
+  92%, 100% { transform: translate(0px, 0px); }
+}
+@keyframes pulseGlow { 0%,100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+.play-arrow { animation: drawArrow 4.6s ease-in-out infinite; }
+.runner { animation: runPath 4.6s ease-in-out infinite; }
+.glow-ring { animation: pulseGlow 2.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .play-arrow { animation: none; stroke-dashoffset: 0; }
+  .runner { animation: none; transform: translate(74px,-128px); }
+  .glow-ring { animation: none; opacity: 0.8; }
+  html { scroll-behavior: auto; }
+}
+
+/* ============================================================
+   SECTION GENERIC
+   ============================================================ */
+.section { padding: 84px 0; border-top: 1px solid var(--line); }
+.section__head { max-width: 40em; margin-bottom: 44px; }
+.section__title {
+  font-family: "Oswald", sans-serif; font-weight: 600;
+  font-size: clamp(1.9rem, 4vw, 2.7rem);
+  text-transform: uppercase; color: var(--chalk);
+  line-height: 1.02; margin: 16px 0 0;
+}
+.section__lede { margin: 16px 0 0; font-size: 1.05rem; color: var(--chalk-dim); }
+
+/* ---- Feature grid ---- */
+.features {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+}
+.feature {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 26px 24px 28px;
+  transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+}
+.feature:hover {
+  border-color: rgba(255,107,26,0.45);
+  transform: translateY(-3px);
+  background: var(--panel-2);
+}
+.feature__icon {
+  width: 44px; height: 44px; border-radius: 11px;
+  background: var(--orange-soft);
+  display: grid; place-items: center; margin-bottom: 18px;
+}
+.feature__icon svg { width: 22px; height: 22px; stroke: var(--orange); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.feature__title {
+  font-family: "Oswald", sans-serif; font-weight: 500; font-size: 1.22rem;
+  text-transform: uppercase; letter-spacing: 0.02em; color: var(--chalk); margin: 0 0 8px;
+}
+.feature__desc { font-size: 0.95rem; color: var(--chalk-dim); margin: 0; line-height: 1.55; }
+
+@media (max-width: 880px) { .features { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .features { grid-template-columns: 1fr; } }
+
+/* ---- Playbook workflow (numbered: real sequence) ---- */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.step {
+  border-top: 2px solid var(--line-2);
+  padding-top: 20px;
+}
+.step__num {
+  font-family: "Oswald", sans-serif; font-weight: 700; font-size: 2.4rem;
+  color: var(--orange); line-height: 1; display: block;
+}
+.step__title {
+  font-family: "Oswald", sans-serif; font-weight: 500; font-size: 1.15rem;
+  text-transform: uppercase; color: var(--chalk); margin: 12px 0 8px; letter-spacing: 0.02em;
+}
+.step__desc { font-size: 0.95rem; color: var(--chalk-dim); margin: 0; }
+@media (max-width: 720px) { .steps { grid-template-columns: 1fr; gap: 8px; } .step { padding-top: 16px; } }
+
+/* ---- CTA band ---- */
+.cta-band {
+  margin-top: 84px;
+  background:
+    radial-gradient(100% 140% at 50% 0%, rgba(255,107,26,0.14), transparent 65%),
+    var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 56px 32px;
+  text-align: center;
+}
+.cta-band h2 {
+  font-family: "Oswald", sans-serif; font-weight: 700;
+  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+  text-transform: uppercase; color: var(--chalk); margin: 0 0 12px;
+}
+.cta-band p { margin: 0 auto 28px; max-width: 34em; color: var(--chalk-dim); }
+.cta-band .store { margin: 0 auto; }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.footer { border-top: 1px solid var(--line); padding: 48px 0 56px; margin-top: 0; }
+.footer__inner { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; flex-wrap: wrap; }
+.footer__brand { display: flex; align-items: center; gap: 11px; }
+.footer__links { display: flex; gap: 28px; flex-wrap: wrap; }
+.footer__links a { font-size: 0.9rem; color: var(--chalk-dim); transition: color 0.18s ease; }
+.footer__links a:hover { color: var(--orange); }
+.footer__legal { margin-top: 26px; font-size: 0.82rem; color: var(--chalk-faint); }
+
+/* ============================================================
+   ARTICLE (privacy / support legal pages)
+   ============================================================ */
+.page-head { padding: 70px 0 40px; border-bottom: 1px solid var(--line); }
+.page-head h1 {
+  font-family: "Oswald", sans-serif; font-weight: 700;
+  font-size: clamp(2.2rem, 5vw, 3.2rem);
+  text-transform: uppercase; color: var(--chalk); margin: 14px 0 0; line-height: 1;
+}
+.page-head .updated { margin-top: 14px; font-size: 0.85rem; color: var(--chalk-faint); }
+
+.article { padding: 48px 0 80px; }
+.article__inner { max-width: 760px; }
+.article h2 {
+  font-family: "Oswald", sans-serif; font-weight: 600; font-size: 1.5rem;
+  text-transform: uppercase; color: var(--chalk); margin: 44px 0 14px; letter-spacing: 0.02em;
+}
+.article h2:first-child { margin-top: 0; }
+.article p { color: var(--chalk-dim); margin: 0 0 16px; line-height: 1.7; }
+.article ul { color: var(--chalk-dim); margin: 0 0 16px; padding-left: 22px; line-height: 1.7; }
+.article li { margin-bottom: 8px; }
+.article a.inline { color: var(--orange); border-bottom: 1px solid rgba(255,107,26,0.4); }
+.article a.inline:hover { border-bottom-color: var(--orange); }
+.article strong { color: var(--chalk); font-weight: 600; }
+
+/* ---- FAQ (support) ---- */
+.faq { max-width: 760px; }
+.faq__item {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  padding: 20px 22px;
+  margin-bottom: 12px;
+}
+.faq__q {
+  font-family: "Oswald", sans-serif; font-weight: 500; font-size: 1.1rem;
+  text-transform: uppercase; color: var(--chalk); margin: 0 0 10px; letter-spacing: 0.01em;
+}
+.faq__a { margin: 0; color: var(--chalk-dim); line-height: 1.65; }
+
+.contact-card {
+  margin-top: 36px;
+  display: flex; align-items: center; gap: 18px;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 24px 26px; max-width: 760px;
+}
+.contact-card__icon {
+  width: 46px; height: 46px; border-radius: 12px; background: var(--orange-soft);
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.contact-card__icon svg { width: 22px; height: 22px; stroke: var(--orange); fill: none; stroke-width: 1.7; }
+.contact-card__label { font-size: 0.8rem; color: var(--chalk-faint); margin: 0 0 2px; letter-spacing: 0.05em; text-transform: uppercase; }
+.contact-card__mail { font-family: "Oswald", sans-serif; font-size: 1.2rem; color: var(--chalk); letter-spacing: 0.01em; }
+.contact-card__mail:hover { color: var(--orange); }
+
+/* mobile spacing */
+@media (max-width: 860px) {
+  .hero__grid { grid-template-columns: 1fr; gap: 44px; }
+  .hero { padding: 56px 0 56px; }
+  .section { padding: 64px 0; }
+  .cta-band { margin-top: 64px; padding: 44px 22px; }
+}
+
+
+/* logo réel (image embarquée) */
+.brand__mark { overflow: hidden; padding: 0; }
+.brand__mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+</style>
+</head>
+<body>
+
+  <!-- ===== NAV ===== -->
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="CoachKey home">
+        <span class="brand__mark" aria-hidden="true"><img src="data:image/png;base64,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" alt="" /></span>
+        <span class="brand__name">CoachKey</span>
+      </a>
+      <nav class="nav__links" aria-label="Primary">
+        <a href="index.html#features">Features</a>
+        <a href="index.html#playbook">Playbook</a>
+        <a href="support.html">Support</a>
+      </nav>
+      <div class="nav__cta">
+        <span class="badge badge--accent">
+          <svg viewBox="0 0 384 512" aria-hidden="true"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+          Coming soon
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== HERO ===== -->
+  <section class="hero">
+    <div class="wrap hero__grid">
+      <div class="hero__text">
+        <span class="eyebrow">Basketball coaching, one app</span>
+        <h1 class="hero__h1">Plan practice.<br/>Draw plays.<br/><span class="accent">Track the game.</span></h1>
+        <p class="hero__sub">CoachKey puts your whole season in your pocket — build training sessions, design animated plays, manage your roster and keep every stat. Works fully offline, no account required to start.</p>
+        <div class="hero__actions">
+          <span class="store" role="img" aria-label="Coming soon to the App Store">
+            <svg viewBox="0 0 384 512" aria-hidden="true"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+            <span class="store__txt"><small>Coming soon on the</small><span>App Store</span></span>
+          </span>
+          <span class="hero__note">iPhone · iOS 17+</span>
+        </div>
+      </div>
+
+      <!-- Signature : demi-terrain qui rejoue une action -->
+      <div class="court-card">
+        <span class="court-card__tag"><span class="court-card__dot glow-ring"></span>Live play</span>
+        <svg class="court-svg" viewBox="0 0 360 430" role="img" aria-label="An animated basketball play: a player cuts to the wing while the movement line draws itself.">
+          <!-- court markings -->
+          <rect class="court-line" x="14" y="14" width="332" height="402" rx="6"/>
+          <!-- backboard + rim -->
+          <line class="court-line court-line--soft" x1="150" y1="30" x2="210" y2="30"/>
+          <circle class="court-line court-line--soft" cx="180" cy="40" r="8"/>
+          <!-- paint -->
+          <rect class="court-line court-line--soft" x="128" y="14" width="104" height="150"/>
+          <!-- free throw circle -->
+          <circle class="court-line court-line--soft" cx="180" cy="164" r="46"/>
+          <!-- three point arc -->
+          <path class="court-line" d="M44 14 L44 86 A136 136 0 0 0 316 86 L316 14"/>
+          <!-- half court arc -->
+          <path class="court-line court-line--soft" d="M120 416 A60 60 0 0 1 240 416"/>
+
+          <!-- movement line (draws) -->
+          <path class="play-arrow" d="M180 332 L254 204"/>
+
+          <!-- defenders -->
+          <g class="token token--def"><circle cx="180" cy="120" r="14"/><text x="180" y="120">5</text></g>
+          <g class="token token--def"><circle cx="120" cy="232" r="14"/><text x="120" y="232">4</text></g>
+          <g class="token token--def"><circle cx="246" cy="232" r="14"/><text x="246" y="232">3</text></g>
+
+          <!-- static attackers -->
+          <g class="token token--atk"><circle cx="100" cy="300" r="14"/><text x="100" y="300">2</text></g>
+          <g class="token token--atk"><circle cx="262" cy="300" r="14"/><text x="262" y="300">3</text></g>
+          <g class="token token--atk"><circle cx="150" cy="190" r="14"/><text x="150" y="190">4</text></g>
+          <g class="token token--atk"><circle cx="232" cy="150" r="14"/><text x="232" y="150">5</text></g>
+
+          <!-- running attacker (moves along the line) -->
+          <g class="runner"><circle cx="180" cy="332" r="15"/><text x="180" y="332">1</text></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FEATURES ===== -->
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="eyebrow">On the court</span>
+        <h2 class="section__title">Everything a coach carries, in one place</h2>
+        <p class="section__lede">No more juggling notebooks, group chats and three different apps. CoachKey covers practice, plays and game day.</p>
+      </div>
+
+      <div class="features">
+        <article class="feature">
+          <div class="feature__icon"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M8 11h8M8 15h5"/></svg></div>
+          <h3 class="feature__title">Practice builder</h3>
+          <p class="feature__desc">Drag drills into a session, reorder them, set timing, and save full practices as templates to reuse all season.</p>
+        </article>
+
+        <article class="feature">
+          <div class="feature__icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M7 9l4 3-4 3"/></svg></div>
+          <h3 class="feature__title">Animated playbook</h3>
+          <p class="feature__desc">Place players on a court, move them frame by frame, then play the action back and export it as a video to share with your team.</p>
+        </article>
+
+        <article class="feature">
+          <div class="feature__icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+          <h3 class="feature__title">Drill library</h3>
+          <p class="feature__desc">Start with built-in drills across every category, then add your own. Filter, search and pull them straight into a session.</p>
+        </article>
+
+        <article class="feature">
+          <div class="feature__icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6M12 5V2"/></svg></div>
+          <h3 class="feature__title">Game tools</h3>
+          <p class="feature__desc">A live score counter, a shot tracker that maps makes and misses, and a clean timer — ready on the bench in one tap.</p>
+        </article>
+
+        <article class="feature">
+          <div class="feature__icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16 14.5c2.5.3 4.5 2.4 4.5 5"/></svg></div>
+          <h3 class="feature__title">Teams &amp; attendance</h3>
+          <p class="feature__desc">Build your roster with photos and numbers, then mark who showed up to each practice in seconds.</p>
+        </article>
+
+        <article class="feature">
+          <div class="feature__icon"><svg viewBox="0 0 24 24"><path d="M12 19v.01M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><path d="M3 3l18 18"/></svg></div>
+          <h3 class="feature__title">Works offline</h3>
+          <p class="feature__desc">Everything lives on your iPhone. No sign-up wall, no connection needed at the gym — your data stays with you.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== PLAYBOOK WORKFLOW (numbered: real sequence) ===== -->
+  <section class="section" id="playbook">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="eyebrow">The playbook</span>
+        <h2 class="section__title">Draw it. Animate it. Share it.</h2>
+        <p class="section__lede">The fastest way to get a set play out of your head and into your players' hands.</p>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <span class="step__num">01</span>
+          <h3 class="step__title">Draw the set</h3>
+          <p class="step__desc">Drop attackers and defenders on a half or full court and position them exactly where the play starts.</p>
+        </div>
+        <div class="step">
+          <span class="step__num">02</span>
+          <h3 class="step__title">Animate the movement</h3>
+          <p class="step__desc">Add frames and slide each player to their next spot. CoachKey fills in the motion between frames automatically.</p>
+        </div>
+        <div class="step">
+          <span class="step__num">03</span>
+          <h3 class="step__title">Export &amp; send</h3>
+          <p class="step__desc">Play it back at the speed you want, then export a clean video to drop into your team chat.</p>
+        </div>
+      </div>
+
+      <!-- CTA band -->
+      <div class="cta-band">
+        <h2>Built for the bench</h2>
+        <p>CoachKey is launching on the App Store. Get your roster and your first plays ready.</p>
+        <span class="store" role="img" aria-label="Coming soon to the App Store">
+          <svg viewBox="0 0 384 512" aria-hidden="true"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+          <span class="store__txt"><small>Coming soon on the</small><span>App Store</span></span>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer__inner">
+        <a class="footer__brand" href="index.html" aria-label="CoachKey home">
+          <span class="brand__mark" aria-hidden="true"><img src="data:image/png;base64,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" alt="" /></span>
+          <span class="brand__name">CoachKey</span>
+        </a>
+        <nav class="footer__links" aria-label="Footer">
+          <a href="index.html#features">Features</a>
+          <a href="index.html#playbook">Playbook</a>
+          <a href="support.html">Support</a>
+          <a href="privacy.html">Privacy</a>
+        </nav>
+      </div>
+      <p class="footer__legal">© 2026 DKL Systems · CoachKey. Made for coaches.</p>
+    </div>
+  </footer>
+
+</body>
+</html>
